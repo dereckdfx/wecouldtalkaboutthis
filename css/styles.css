@@ -1,0 +1,14 @@
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f4f2;color:#171717;overflow-x:hidden}
+header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#f4f4f2;position:sticky;top:0;z-index:5}
+#menuBtn{border:0;background:none;font-size:34px;line-height:1;cursor:pointer}.logo{color:#e50914;font-weight:900;letter-spacing:-1.5px;text-decoration:none;font-size:clamp(15px,4.4vw,28px);transform:scaleY(1.25)}
+#menu{display:none;flex-direction:column;gap:18px;padding:22px;background:#fff;font-weight:700}#menu.open{display:flex}#menu a{color:#171717;text-decoration:none}
+.hero{min-height:62svh;margin:0 14px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#fff;padding:48px 24px;background:linear-gradient(90deg,#f6a8e8 0,#e33 14%,#111 30%,#000 52%,#315cff 62%,#c99cff 72%,#400 84%,#f0f 100%)}
+.hero h1{font-size:clamp(30px,8vw,58px);margin:0 0 22px}.hero p{font-size:clamp(19px,5vw,30px);line-height:1.35;max-width:760px;margin:0}
+.call{margin-top:30px;background:#e50914;color:#fff;padding:14px 20px;border-radius:4px;text-decoration:none;font-weight:800}
+.cats{margin:54px 34px;border-left:5px solid #e50914;padding-left:26px;display:grid;gap:38px}.cats a{color:#222;text-decoration:none;font-weight:800;font-size:clamp(20px,5.4vw,32px);line-height:1.25}
+.cards{display:flex;gap:14px;overflow-x:auto;padding:10px 14px 34px;scroll-snap-type:x mandatory}.cards article{min-width:78vw;min-height:300px;scroll-snap-align:start;color:#fff;padding:28px;display:flex;flex-direction:column;justify-content:flex-end}
+.c1{background:linear-gradient(160deg,#301,#e50914)}.c2{background:linear-gradient(160deg,#102a6b,#a56cff)}.c3{background:linear-gradient(160deg,#111,#d63384)}
+.cards h2{font-size:34px;margin:0}.cards p{font-size:19px}
+.topic{padding:54px 28px;border-top:1px solid #ddd;max-width:900px;margin:auto}.topic h2{font-size:clamp(28px,7vw,44px)}.topic p,.topic li{font-size:19px;line-height:1.55}.topic a{color:#c40812;font-weight:800}
+footer{padding:34px 22px;background:#111;color:#fff;text-align:center}
+@media(min-width:800px){.hero{margin:0 6vw}.cats{margin:70px 12vw}.cards article{min-width:430px}}
