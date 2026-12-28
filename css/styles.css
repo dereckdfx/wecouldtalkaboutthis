@@ -126,3 +126,38 @@ header>.logo{width:clamp(84px,25vw,145px);margin:0 auto 0 0;min-width:0}
 header>#menuBtn,header>#language,#languages{flex-shrink:0}
 footer .logo{width:clamp(115px,33vw,196px);margin-bottom:1.2em}
 nav .logo{margin-bottom:.5em;flex-shrink:0}
+
+/* Sexual violence reading and support */
+#reading-nav{flex:1;min-width:0;max-width:26rem;border:none;background:transparent;color:inherit;font:750 clamp(10px,2.35vw,16px) 'DM Sans',sans-serif;height:44px;text-overflow:ellipsis}
+header:has(#reading-nav)>.logo{width:clamp(62px,18vw,130px);margin-left:auto;margin-right:0}
+@media(max-width:520px){
+  header:has(#reading-nav):has(#languages.visible){flex-wrap:wrap;row-gap:0}
+  header:has(#languages.visible) #reading-nav{order:5;flex-basis:100%;max-width:100%;height:32px}
+}
+.reading{width:83%;max-width:800px;margin:clamp(48px,14vw,118px) auto;font-size:clamp(15px,3.6vw,21px);text-align:center}
+.reading h2{font-size:2.1em;line-height:1.15;text-wrap:balance}
+.reading h3{font-size:1.35em;line-height:1.4;margin:0;letter-spacing:-.02em}
+.reading p{margin:.7em 0 0;line-height:1.36}
+.reading article{margin-top:4em;text-align:left}
+.reading article p{margin-top:.2em;line-height:1.5}
+.reading details{margin-top:1.8em;color:inherit}
+.reading details p{max-width:none;margin-top:1em}
+.reading summary,#read-more{display:flex;align-items:center;justify-content:center;text-transform:uppercase;font:850 .97em 'DM Sans',sans-serif;min-height:44px;padding:.8em 1.5em}
+.reading summary{width:min(100%,13em);background:#df0714;color:white}
+.reading summary:hover,.reading details[open] summary{background:#ae0612}
+#read-more{color:#d50816;border:1px solid;margin:3em auto 0;gap:.55em}
+#read-more:after{content:'';border-top:.5em solid;border-inline:.5em solid transparent}
+#read-more[aria-expanded=true]:after{transform:rotate(180deg)}
+#film{margin-bottom:4em}
+#film h3{font-size:1.2em;line-height:1.2}
+#film a{text-decoration:none}
+#film a:hover{text-decoration:underline}
+#share-film{display:flex;gap:.5em;font:inherit;margin:.25em auto}
+#share-film svg{width:1.3em}
+#film output{overflow-wrap:anywhere}
+#resources ul,#apoyo>ul{text-align:left;margin-top:2em;padding:0}
+#resources li,#apoyo>ul li{margin:.8em 0}
+#resources,#apoyo,#film,#considerations,#relationship,#guide{scroll-margin-top:25px}
+@media(prefers-reduced-motion:no-preference){
+  #relationship:not([hidden]),.reading details[open] p{animation:arrive .25s ease-out}
+}

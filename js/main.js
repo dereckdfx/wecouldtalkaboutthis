@@ -250,6 +250,7 @@ if(pick){
   parts[1]=slugs.includes(requested)?requested:'';
 }
 one('#jump')?.remove();
+one('#reading-nav')?.remove();
 if(slugs.includes(page)){
   const jump=document.createElement('a');
   jump.id='jump';
@@ -308,6 +309,7 @@ if(pick){
     '<button id="guide" aria-label="'+play+'" class="'+(index<3?'clip':'')+'"><i></i><span aria-live="polite"></span></button>';
   if(mexico) main.append(topic);
   main.append(support);
+  if(index===0)violenceReading(en,support,mexico?topic:null,events.signal);
   const guide = one('#guide');
   guide.prepend(imageFor('/assets/images/'+poster));
   const lines = [
@@ -415,3 +417,87 @@ async function initialize(){
   }
 }
 initialize();
+
+// Extra reading and media for the sexual violence page only.
+function violenceReading(en, support, topic, signal){
+  const t=(es,english)=>en?english:es;
+  const film='https://www.youtube.com/watch?v=nBzIFQY95DE';
+  const title=t('Sex Education: Temporada 2 | Un poema sobre la escena del autobús','Sex Education: Season 2 | A Poem About the Bus Scene');
+  const heading=t('Cosas que debes tener en cuenta','Things to keep in mind');
+  const resources=t('Recursos','Resources');
+  const cards=[
+    [
+      t('¿Qué hacer si alguien sufrió una agresión?','What can someone do after an assault?'),
+      t('Recuperarse de una agresión o abuso sexual es un proceso diferente para cada persona. No hay un plazo para recuperarse, pero sí recursos que pueden ayudarte a ti o a un ser querido a lidiar con los efectos.','Recovery from sexual assault or abuse is different for everyone. There is no set timeline, but support is available for you or someone you care about.'),
+      t('Si puedes, ve a un lugar seguro y busca a alguien de confianza. Puedes pedirle que te acompañe a recibir atención médica. No necesitas contarle todos los detalles para pedir ayuda.','If you can, get to a safe place and reach out to someone you trust. You can ask them to go with you to get medical care. You do not have to share every detail to ask for support.')
+    ],[
+      t('¿Qué hacer si alguien sufrió un asalto sexual?','How can I respond when someone tells me about a sexual assault?'),
+      t('Hablar sobre una agresión sexual es difícil. Para muchas víctimas, la reacción de la primera persona a quien se lo cuentan, a menudo una amistad o un pariente, puede tener un efecto enorme en su recuperación. Aprende cómo puedes ayudar.','Talking about sexual assault is difficult. The response of the first person someone tells, often a friend or relative, can make a big difference to their recovery. Learn how you can help.'),
+      t('Puedes decir “Te creo. No fue tu culpa. Gracias por confiar en mí”. Escucha sin pedir explicaciones. Pregunta qué necesita y respeta su ritmo.','Try saying “I believe you. It was not your fault. Thank you for trusting me.” Listen without pressing for details. Ask what they need and let them set the pace.')
+    ],[
+      t('Cómo entender el abuso en una relación','Understanding relationship abuse'),
+      t('El abuso en una relación puede manifestarse de distintas formas. Entender cómo ocurre y reconocer sus señales puede ayudarte a obtener apoyo.','Abuse in a relationship can take many forms. Understanding how it happens and recognizing the signs can help you find support.'),
+      t('El abuso puede incluir amenazas, aislamiento, presión sexual o vigilancia de tus mensajes. Tienes derecho a poner límites, mantener tus amistades y pedir apoyo.','Abuse can include threats, isolation, sexual pressure or monitoring your messages. You have the right to set boundaries, keep your friendships and ask for support.')
+    ],[
+      t('Cómo apoyar a alguien que experimenta abuso en una relación','Supporting someone experiencing relationship abuse'),
+      t('Es difícil ver que una amistad o un familiar está sufriendo abuso en su relación. Aquí tienes algunas sugerencias para acompañar a esa persona.','It can be difficult to see a friend or relative experiencing abuse in a relationship. Here are ways to support them.'),
+      t('Busca un momento en que puedan hablar en privado. Pregunta qué forma de contacto es segura. Ofrece ayuda concreta, como acompañarle a una cita, sin presionarle para que tome una decisión.','Find a time to speak privately. Ask how to stay in touch safely. Offer practical help, like going to an appointment together, without pushing them to make a decision.')
+    ]
+  ];
+  const links=[
+    [t('Sobrevivientes LGBTQ de violencia sexual','LGBTQ survivors of sexual violence'), 'https://rainn.org/sites/default/files/Spanish_RAINN_Trevor%20_How%20to%20Support%20LGBTQ%20Survivors%20of%20Sexual%20Violence%202%20(1).pdf'],
+    [t('Señales de alerta en adolescentes','Warning signs in teens'),'https://rainn.org/warning-signs-of-sexual-violence-in-teens/'],
+    [t('Qué es el consentimiento','What is consent?'),'https://rainn.org/share-the-facts/consent-101-respect-boundaries-and-building-trust/'],
+    [t('Cómo protegerte','Ways to stay safe'),'https://rainn.org/get-informed/prevention/strategies-to-reduce-risk-increase-safety/']
+  ];
+  const article=([name,body,extra],i)=>`<article><h3 id="read-${i}">${name}</h3><p>${body}</p>
+    <details><summary aria-describedby="read-${i}">${t('Más info','More info')}</summary><p>${extra}</p></details></article>`;
+  support.insertAdjacentHTML('beforebegin',`<div class="reading">
+    <div id="film"><h3><a href="${film}" rel="noreferrer" target="_blank">${title}</a></h3>
+      <button id="share-film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v12h16V10h-3"/></svg>${t('Compartir','Share')}</button>
+      <output aria-live="polite"></output></div>
+    <section id="considerations"><h2>${heading}</h2>
+    <p>${t('Después de una agresión sexual, es difícil saber cómo reaccionar. Puedes tener lesiones físicas o agotamiento emocional, o no saber qué hacer en ese momento. Es posible que necesites atención médica o ayuda emocional, o que estés considerando informar a la policía, pero no sepas por dónde empezar. Aprender más sobre qué acciones tomar después de experimentar violencia sexual puede ayudarte a mantener la calma en un momento difícil.','After a sexual assault, it can be hard to know how to respond. You might feel hurt, exhausted or unsure of what to do. You may need medical care or emotional support, or be thinking about reporting to the police but unsure where to start. Knowing your options can help you take things one step at a time.')}</p>
+    ${cards.slice(0,2).map(article).join('')}
+    <div id="relationship" hidden>${cards.slice(2).map((c,i)=>article(c,i+2)).join('')}</div>
+    <button id="read-more" aria-expanded="false" aria-controls="relationship">${t('Leer más','Read more')}</button></section></div>`);
+  if(topic){
+    support.querySelector('p').textContent=t('Si tú o alguien que conoces ha experimentado violencia sexual o abuso en una relación, recuerda que no estás a solas. No fue tu culpa. Hay apoyo disponible todos los días, a cualquier hora.','If you or someone you know has experienced sexual violence or relationship abuse, remember you are not alone. It was not your fault. Support is available around the clock.');
+    support.querySelector('.contact').before(topic.querySelector('ul'));
+    topic.remove();
+  }
+  support.insertAdjacentHTML('afterend',`<section id="resources" class="reading"><h2>${resources}</h2><p>${t('Busca material adicional de apoyo en los siguientes recursos','Explore these resources for additional support')}</p>
+    <ul>${links.map(([label,url])=>`<li><a href="${url}" target="_blank" rel="noreferrer">${label}</a></li>`).join('')}</ul></section>`);
+  const more=one('#read-more');
+  more.onclick=()=>{
+    const extra=one('#relationship');
+    extra.hidden=!extra.hidden;
+    more.setAttribute('aria-expanded',String(!extra.hidden));
+    more.textContent=extra.hidden?t('Leer más','Read more'):t('Leer menos','Read less');
+    (extra.hidden?more:extra).scrollIntoView({block:extra.hidden?'center':'start',behavior:reduced.matches?'instant':'smooth'});
+  };
+  one('#share-film').onclick=async()=>{
+    const status=one('#film output');
+    try{
+      if(navigator.share) return await navigator.share({title,url:film});
+      await navigator.clipboard.writeText(film);
+      status.textContent=t('Enlace copiado','Link copied');
+    }catch(error){
+      if(error.name!=='AbortError')status.textContent=film;
+    }
+  };
+  const select=document.createElement('select');
+  select.id='reading-nav';
+  select.setAttribute('aria-label',t('Secciones','Sections'));
+  for(const [id,label] of [['guide',t('Guía','Guide')],['film','Sex Education'],['considerations',heading],['apoyo',one('#apoyo h2').textContent],['resources',resources]]){
+    select.add(new Option(label,id));
+  }
+  one('#jump').replaceWith(select);
+  select.onchange=()=>go('#'+select.value);
+  const sync=()=>{
+    const active=[...select.options].reverse().find(o=>document.getElementById(o.value).getBoundingClientRect().top<=innerHeight*.32);
+    select.value=active?.value||'guide';
+  };
+  window.addEventListener('scroll',sync,{signal,passive:true});
+  sync();
+}
