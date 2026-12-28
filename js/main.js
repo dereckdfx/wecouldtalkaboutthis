@@ -338,14 +338,34 @@ if(pick){
 }
 let controller = new AbortController();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let menuSlide;
 toggle.onclick = () => {
+  if(menu.open)return;
   menu.showModal();
+  menu.scrollTop=0;
   toggle.setAttribute('aria-expanded','true');
+  if(!reduced.matches){
+    menuSlide=menu.animate(
+      [{transform:'translateY(-100%)'},{transform:'translateY(0)'}],
+      {duration:380,easing:'cubic-bezier(.45,0,.2,1)',fill:'both'}
+    );
+  }
 };
 async function dismiss(){
-  if(!menu.open) return;
-  if(!reduced.matches) await menu.animate([{opacity:1},{opacity:0,transform:'translateY(-12px)'}],{duration:175,fill:'none'}).finished;
+  if(!menu.open)return;
+  const slide=menuSlide;
+  if(slide && !reduced.matches){
+    // Reverse from the current position, including during opening.
+    if(slide.playbackRate>0)slide.reverse();
+    try{await slide.finished}catch{return}
+    if(menuSlide!==slide)return;
+  }
+  resetMenu();
+}
+function resetMenu(){
   menu.close();
+  menuSlide?.cancel();
+  menuSlide=undefined;
   toggle.setAttribute('aria-expanded','false');
 }
 one('#close').onclick=dismiss;
@@ -385,8 +405,7 @@ document.addEventListener('click',e=>{
   go(a.href);
 });
 window.onpopstate=()=>{
-  if(menu.open)menu.close();
-  toggle.setAttribute('aria-expanded','false');
+  if(menu.open)resetMenu();
   route();
 };
 // Keep direct links equivalent to the folder routes.
