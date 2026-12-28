@@ -114,13 +114,75 @@ function mountGallery(slot, paths, prev, next, signal, en){
   align();
 }
 
+const spanishRegions = new Set(['ar','cl','co','es','mx','pe','us-es']);
+const defaultLanguage = region => spanishRegions.has(region) ? 'es' : 'en';
+let detectedRegion;
+
+function normalizeRegion(region){
+  const id=region?.toLowerCase();
+  if(id==='gb')return 'uk';
+  if(Object.hasOwn(countries,id))return id;
+  if(['ae','sa','qa','kw','eg','jo','bh','om','lb','ma','dz','tn','iq'].includes(id))return 'mena';
+  return '';
+}
+
+async function detectRegion(){
+  const abort=new AbortController();
+  const timeout=setTimeout(()=>abort.abort(),1500);
+  try{
+    const response=await fetch('/api/region/',{signal:abort.signal,cache:'no-store'});
+    if(response.ok){
+      const country=normalizeRegion((await response.json()).country);
+      if(country)return country;
+    }
+  }catch{
+    // Static previews and offline visits can use browser regional settings.
+  }finally{clearTimeout(timeout)}
+  for(const locale of navigator.languages){
+    try{
+      const country=normalizeRegion(new Intl.Locale(locale).region);
+      if(country)return country;
+    }catch{}
+  }
+  return navigator.language.startsWith('es')?'mx':'us';
+}
+
+// This is a read-only status. Only the globe opens the language choices.
+const indicator=document.createElement('div');
+indicator.id='languages';
+indicator.setAttribute('role','status');
+indicator.setAttribute('translate','no');
+indicator.hidden=true;
+language.before(indicator);
+function updateIndicator(active){
+  const native=defaultLanguage(detectedRegion);
+  if(native===active){
+    indicator.classList.remove('visible');
+    indicator.setAttribute('aria-hidden','true');
+    if(reduced.matches)indicator.hidden=true;
+    return;
+  }
+  if(indicator.dataset.active===active && indicator.classList.contains('visible'))return;
+  indicator.dataset.active=active;
+  indicator.innerHTML=[native,active].map((lang,i)=>
+    '<span lang="'+lang+'"'+(i?' aria-current="true"':'')+'>'+(lang==='en'?'English':'Español')+'</span>'
+  ).join('');
+  indicator.hidden=false;
+  indicator.removeAttribute('aria-hidden');
+  indicator.getBoundingClientRect();
+  indicator.classList.add('visible');
+}
+indicator.addEventListener('transitionend',e=>{
+  if(e.propertyName==='opacity'&&!indicator.classList.contains('visible'))indicator.hidden=true;
+});
+
 function render() {
   const parts = location.pathname.split('/').filter(Boolean);
   const code = Object.hasOwn(countries,parts[0]) ? parts.shift() : '';
   const base = code ? '/'+code+'/' : '/';
   const page = parts[0] || '';
   const params = new URLSearchParams(location.search);
-  const englishDefault = !['','ar','cl','co','es','mx','pe','us-es'].includes(code);
+  const englishDefault = defaultLanguage(code||detectedRegion)==='en';
   const en = ['es','en'].includes(params.get('lang')) ? params.get('lang')==='en' : englishDefault;
   const suffix=en===englishDefault?'':'?lang='+(en?'en':'es');
   const mexico = !code || code==='mx';
@@ -180,24 +242,7 @@ const topics = [...document.querySelectorAll('.topic')];
 const links = [...document.querySelectorAll('.cats a')];
 const index = slugs.indexOf(page);
 const home = base+suffix+'#hero';
-one('#languages')?.remove();
-const switcher=document.createElement('div');
-switcher.id='languages';
-for(const [lang,label] of [['es','Español'],['en','English']]){
-  const button=document.createElement('button');
-  button.lang=lang;
-  button.textContent=label;
-  button.setAttribute('aria-pressed',String((lang==='en')===en));
-  button.onclick=()=>{
-    if((lang==='en')===en)return;
-    const url=new URL(location.href);
-    if((lang==='en')===englishDefault)url.searchParams.delete('lang');
-    else url.searchParams.set('lang',lang);
-    go(url.href,true);
-  };
-  switcher.append(button);
-}
-language.before(switcher);
+updateIndicator(en?'en':'es');
 document.querySelector('meta[name=description]').content=one('.hero p').textContent;
 one('h1').translate=false;
 
@@ -249,8 +294,13 @@ if(!mexico){
 topics.forEach(el=>el.remove());
 if(pick){
   document.title = title+' | wecouldtalkaboutthis';
-  main.innerHTML = '<div class="countries">'+Object.entries(countries).map(([id,name])=>
-    '<a dir="auto" href="/'+id+'/'+(slugs.includes(parts[1])?parts[1]+'/':'')+(id===(code||'mx')?suffix:'')+'" '+(id===(code||'mx')?'aria-current="true"':'')+'>'+name+'</a>').join('')+'</div>';
+  const target=base+(parts[1]?parts[1]+'/':'');
+  const choices=['es','en'].map(lang=>{
+    const href=target+((lang==='en')===englishDefault?'':'?lang='+lang);
+    return '<a lang="'+lang+'" href="'+href+'" '+((lang==='en')===en?'aria-current="true"':'')+'>'+(lang==='es'?'Español':'English')+'</a>';
+  }).join('');
+  main.innerHTML = '<div class="language-options">'+choices+'</div><div class="countries">'+Object.entries(countries).map(([id,name])=>
+    '<a dir="auto" href="/'+id+'/'+(slugs.includes(parts[1])?parts[1]+'/':'') + '" '+(id===(code||'mx')?'aria-current="true"':'')+'>'+name+'</a>').join('')+'</div>';
 } else if(index>=0){
   const topic = topics[index];
   const heading = links[index].textContent;
@@ -353,4 +403,20 @@ if(legacy>=0) {
   history.replaceState(null,'',prefix+slugs[legacy]+'/'+location.search);
 }
 if(location.pathname==='/'&&!location.hash) history.replaceState(null,'','/'+location.search+'#hero');
-render();
+async function initialize(){
+  document.body.inert=true;
+  document.documentElement.classList.add('detecting');
+  try{
+    detectedRegion=await detectRegion();
+    const first=location.pathname.split('/')[1];
+    if(!Object.hasOwn(countries,first) && (!first||slugs.includes(first)||first==='countries')){
+      history.replaceState(null,'','/'+detectedRegion+location.pathname+location.search+location.hash);
+    }
+    render();
+    if(location.hash && location.hash!=='#hero')document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }finally{
+    document.body.inert=false;
+    document.documentElement.classList.remove('detecting');
+  }
+}
+initialize();
