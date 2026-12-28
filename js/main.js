@@ -73,6 +73,7 @@ function mountGallery(slot, paths, prev, next, signal, en){
   }
   let step;
   let timer;
+  let moving=false;
   const count=nodes.length;
   function align(){
     step=strip.children[1].getBoundingClientRect().left-strip.children[0].getBoundingClientRect().left;
@@ -80,14 +81,20 @@ function mountGallery(slot, paths, prev, next, signal, en){
   }
   function settle(){
     if(signal.aborted||!step)return;
+    moving=false;
     const current=Math.round(strip.scrollLeft/step)-buffer;
     gallery.position=((current%count)+count)%count;
     if(current!==gallery.position)align();
   }
   function move(delta){
-    settle();
+    if(!moving)settle();
+    const destination=buffer+gallery.position+delta;
     gallery.position=(gallery.position+delta+count)%count;
-    strip.scrollTo({left:(Math.round(strip.scrollLeft/step)+delta)*step,behavior:reduced.matches?'instant':'smooth'});
+    if(moving)align();
+    else strip.scrollTo({left:destination*step,behavior:reduced.matches?'instant':'smooth'});
+    moving=true;
+    clearTimeout(timer);
+    timer=setTimeout(settle,450);
   }
   prev.onclick=()=>move(-1);
   next.onclick=()=>move(1);
@@ -227,7 +234,7 @@ if(!page){
   const paths = catalog[code] || catalog[englishDefault?'us':'mx'] || [];
   mountGallery(cards,paths,prev,next,events.signal,en);
 }
-one('#menu nav').innerHTML = '<a class="logo" href="'+home+'">wecouldtalkaboutthis</a>'+
+one('#menu nav').innerHTML = one('header>.logo').outerHTML+
   '<a href="'+home+'">'+(en?'Home':'Inicio')+'</a>'+one('.cats').innerHTML+
   '<a href="#apoyo">'+one('#apoyo h2').textContent+'</a>';
 const items = one('#menu nav').children;
@@ -243,7 +250,7 @@ topics.forEach(el=>el.remove());
 if(pick){
   document.title = title+' | wecouldtalkaboutthis';
   main.innerHTML = '<div class="countries">'+Object.entries(countries).map(([id,name])=>
-    '<a dir="auto" href="/'+id+'/'+(slugs.includes(parts[1])?parts[1]+'/':'')+'" '+(id===(code||'mx')?'aria-current="true"':'')+'>'+name+'</a>').join('')+'</div>';
+    '<a dir="auto" href="/'+id+'/'+(slugs.includes(parts[1])?parts[1]+'/':'')+(id===(code||'mx')?suffix:'')+'" '+(id===(code||'mx')?'aria-current="true"':'')+'>'+name+'</a>').join('')+'</div>';
 } else if(index>=0){
   const topic = topics[index];
   const heading = links[index].textContent;
@@ -307,10 +314,10 @@ function route(keep=false){
   else scrollTo({top:0,behavior:'instant'});
 }
 async function go(url,keep=false){
-  if(menu.open) await dismiss();
   const next = new URL(url,location.href);
+  if(menu.open) await dismiss();
   if(next.pathname===location.pathname && next.search===location.search){
-    history.pushState(null,'',next);
+    if(next.href!==location.href) history.pushState(null,'',next);
     document.getElementById(next.hash.slice(1)||'hero')?.scrollIntoView({behavior:reduced.matches?'instant':'smooth'});
     return;
   }
@@ -321,7 +328,7 @@ async function go(url,keep=false){
     scrollTo(0,y);
     return;
   }
-  if(document.startViewTransition && !reduced.matches) document.startViewTransition(route);
+  if(document.startViewTransition && !reduced.matches) document.startViewTransition(()=>route());
   else route();
 }
 document.addEventListener('click',e=>{
@@ -330,8 +337,20 @@ document.addEventListener('click',e=>{
   e.preventDefault();
   go(a.href);
 });
-window.onpopstate=()=>{if(menu.open)menu.close();route()};
+window.onpopstate=()=>{
+  if(menu.open)menu.close();
+  toggle.setAttribute('aria-expanded','false');
+  route();
+};
+// Keep direct links equivalent to the folder routes.
+if(location.pathname.endsWith('/index.html')){
+  history.replaceState(null,'',location.pathname.slice(0,-10)+location.search+location.hash);
+}
 const legacy = ['#violencia','#salud','#autolesion','#acoso','#lgbt'].indexOf(location.hash);
-if(legacy>=0) history.replaceState(null,'','/'+slugs[legacy]+'/');
-if(location.pathname==='/'&&!location.hash) history.replaceState(null,'','/#hero');
+if(legacy>=0) {
+  const region=location.pathname.split('/')[1];
+  const prefix=Object.hasOwn(countries,region)?'/'+region+'/':'/';
+  history.replaceState(null,'',prefix+slugs[legacy]+'/'+location.search);
+}
+if(location.pathname==='/'&&!location.hash) history.replaceState(null,'','/'+location.search+'#hero');
 render();
