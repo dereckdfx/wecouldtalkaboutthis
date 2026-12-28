@@ -2,24 +2,41 @@ const one = selector => document.querySelector(selector);
 const menu = one('#menu');
 const toggle = one('#menuBtn');
 const language = one('#language');
-const cards = one('.cards');
-const [prev,next] = document.querySelectorAll('.controls button');
-
-function setMenu(open) {
-  menu.hidden = !open;
-  toggle.setAttribute('aria-expanded', String(open));
-}
-toggle.onclick = () => setMenu(menu.hidden);
-document.addEventListener('click', e => {
-  if (!toggle.contains(e.target)) setMenu(false);
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !menu.hidden) {
-    setMenu(false);
-    toggle.focus();
-  }
-});
-
+const original = one('main').innerHTML;
+const footer = one('footer').innerHTML;
+const countries = {
+  ar:'Argentina', au:'Australia', be:'België', 'be-fr':'Belgique', 'be-de':'Belgien',
+  br:'Brasil', ca:'Canada', 'ca-fr':'Canada (Français)', cl:'Chile', co:'Colombia',
+  dk:'Danmark', de:'Deutschland', es:'España', fi:'Finland', fr:'France', hk:'Hong Kong',
+  in:'India', id:'Indonesia', ie:'Ireland', it:'Italia', my:'Malaysia', mx:'México',
+  nl:'Nederland', 'nl-en':'Netherlands', nz:'New Zealand', no:'Norge',
+  at:'Österreich', pe:'Perú', ph:'Pilipinas', pl:'Polska', pt:'Portugal', ro:'România',
+  ch:'Schweiz', sg:'Singapore', za:'South Africa', 'fi-fi':'Suomi', 'ch-fr':'Suisse',
+  'ch-it':'Svizzera', se:'Sverige', tr:'Türkiye', uk:'United Kingdom', us:'United States',
+  'us-es':'Estados Unidos', vn:'Việt Nam', gr:'Ελλάδα', il:'ישראל', mena:'العالم العربي',
+  th:'ประเทศไทย', kr:'대한민국', tw:'台灣', jp:'日本'
+};
+const slugs = ['sexual-violence','mental-health','self-harm','bullying','lgbt'];
+const intro = [
+  ['Si tú o alguien que conoces ha experimentado violencia sexual o abuso en una relación, no pienses que no tienes a nadie. Y no fue tu culpa. Existe ayuda disponible todos los días, a cualquier hora. A continuación puedes encontrar información sobre cómo obtener ayuda.', 'If you or someone you know has experienced sexual violence or relationship abuse, you are not alone. It was not your fault. Here are ways to get support.'],
+  ['Si tú o alguien que conoces tiene problemas de salud mental y bienestar, hay más personas en esa situación y existe ayuda disponible.', 'If you or someone you know is struggling with mental health, others have been there too. Help is available.'],
+  ['Si tú o alguien que conoces piensa en autolesionarse, existe ayuda disponible. Hay más personas en tu situación.', 'If you or someone you know is thinking of self-harm, you are not alone. Help is available.'],
+  ['Si alguien te intimida, te humilla o te acosa en línea o en persona, mereces que te escuchen y te ayuden.', 'If someone intimidates, humiliates or harasses you online or in person, you deserve support.'],
+  ['Tu identidad merece respeto. Si tienes dudas o te preocupa el rechazo, puedes hablar a tu ritmo y elegir en quién confiar.', 'Your identity deserves respect. If you have questions or fear rejection, you can choose who to trust and when to talk.']
+];
+function render() {
+  const parts = location.pathname.split('/').filter(Boolean);
+  const code = Object.hasOwn(countries,parts[0]) ? parts.shift() : '';
+  const base = code ? '/'+code+'/' : '/';
+  const page = parts[0] || '';
+  const en = !['','ar','cl','co','es','mx','pe','us-es'].includes(code);
+  const mexico = !code || code==='mx';
+  const main = one('main');
+  main.innerHTML = original;
+  one('footer').innerHTML = footer;
+  const cards = one('.cards');
+  const [prev,next] = document.querySelectorAll('.controls button');
+  const events = {signal:controller.signal};
 function arrows() {
   prev.disabled = cards.scrollLeft < 2;
   next.disabled = cards.scrollLeft + cards.clientWidth >= cards.scrollWidth - 2;
@@ -31,8 +48,8 @@ function move(direction) {
 }
 prev.onclick = () => move(-1);
 next.onclick = () => move(1);
-cards.addEventListener('scroll',arrows);
-window.addEventListener('resize',arrows);
+cards.addEventListener('scroll',arrows,events);
+window.addEventListener('resize',arrows,events);
 arrows();
 
 const labels = ['Sexual violence and relationship abuse','Mental health and well-being','Self-harm and suicide','Bullying and harassment','LGBT'];
@@ -77,12 +94,135 @@ function localize(en) {
   document.documentElement.lang = en?'en':'es';
   document.title = 'wecouldtalkaboutthis | '+(en?'Want to talk?':'¿Quieres hablar?');
   for (const [node,values] of translations) node.innerHTML = values[Number(en)];
-  menu.innerHTML = one('.cats').innerHTML + '<a href="#apoyo">'+one('#apoyo h2').textContent+'</a>';
-  language.title = en?'Español':'English';
-  language.setAttribute('aria-label',en?'Cambiar a español':'Switch to English');
   toggle.setAttribute('aria-label',en?'Menu':'Menú');
   prev.setAttribute('aria-label',en?'Previous':'Anterior');
   next.setAttribute('aria-label',en?'Next':'Siguiente');
 }
-language.onclick = () => localize(document.documentElement.lang==='es');
-localize(false);
+localize(en);
+const topics = [...document.querySelectorAll('.topic')];
+const links = [...document.querySelectorAll('.cats a')];
+const index = slugs.indexOf(page);
+const home = base+'#hero';
+const title = en?'Country and language':'País e idioma';
+const pick = page==='countries';
+if(pick){
+  const requested=new URLSearchParams(location.search).get('topic');
+  parts[1]=slugs.includes(requested)?requested:'';
+}
+one('#jump')?.remove();
+if(slugs.includes(page)){
+  const jump=document.createElement('a');
+  jump.id='jump';
+  jump.href='#apoyo';
+  jump.setAttribute('aria-label',en?'Find support':'Busca apoyo');
+  toggle.after(jump);
+}
+language.title = title;
+language.setAttribute('aria-label',title);
+language.onclick = () => go(pick ? base+(parts[1]?parts[1]+'/':'') : base+'countries/'+(page?'?topic='+page:''));
+one('#close').setAttribute('aria-label',en?'Close':'Cerrar');
+document.querySelectorAll('.logo').forEach(el=>el.href=home);
+links.forEach((a,i)=>{
+  const card = cards.querySelector('a[href="'+a.hash+'"]');
+  a.href = base+slugs[i]+'/';
+  if(card) card.href = a.href;
+});
+one('#menu nav').innerHTML = '<a class="logo" href="'+home+'">wecouldtalkaboutthis</a>'+
+  '<a href="'+home+'">'+(en?'Home':'Inicio')+'</a>'+one('.cats').innerHTML+
+  '<a href="#apoyo">'+one('#apoyo h2').textContent+'</a>';
+const items = one('#menu nav').children;
+if(!pick) items[index+2].setAttribute('aria-current','page');
+else items[items.length-1].remove();
+const notice = en?'This website offers information and does not replace professional care. In an emergency, contact local emergency services or visit the nearest emergency department.':'Esta página ofrece información y no sustituye la atención profesional. En una emergencia, comunícate con los servicios de emergencia locales o acude al hospital más cercano.';
+one('footer').insertAdjacentHTML('beforeend','<small class="notice">'+notice+'</small>');
+if(!mexico){
+  one('details:nth-of-type(2) p').textContent = notice;
+  one('#apoyo').innerHTML = '<h2>'+one('#apoyo h2').textContent+'</h2><h3>'+countries[code]+'</h3><p>'+notice+'</p><p>'+(en?'Talk to a trusted person or a local health professional.':'Habla con alguien de confianza o con un profesional de salud de tu localidad.')+'</p>';
+}
+topics.forEach(el=>el.remove());
+if(pick){
+  document.title = title+' | wecouldtalkaboutthis';
+  main.innerHTML = '<div class="countries">'+Object.entries(countries).map(([id,name])=>
+    '<a dir="auto" href="/'+id+'/'+(slugs.includes(parts[1])?parts[1]+'/':'')+'" '+(id===(code||'mx')?'aria-current="true"':'')+'>'+name+'</a>').join('')+'</div>';
+} else if(index>=0){
+  const topic = topics[index];
+  const heading = links[index].textContent;
+  document.title = heading+' | wecouldtalkaboutthis';
+  const support = one('#apoyo');
+  const poster = ['path.jpg','health.jpg','support.jpg','1529156069898-49953e39b3ac.jpg','1517486808906-6ca8b3f04846.jpg'][index];
+  const play = en?'Play short guide':'Reproducir guía breve';
+  main.innerHTML = '<section class="hero detail"><h1>'+heading+'</h1><p>'+intro[index][+en]+'</p></section>'+
+    '<a class="down" href="#guide" aria-label="'+play+'"></a>'+
+    '<button id="guide" aria-label="'+play+'" class="'+(index<3?'clip':'')+'"><img alt="" src="/assets/images/'+poster+'"><i></i><span aria-live="polite"></span></button>';
+  if(mexico) main.append(topic);
+  main.append(support);
+  const guide = one('#guide');
+  const lines = [
+    intro[index][+en],
+    (en?['You can tell someone you trust. What happened was not your fault.','Try saying “I have been struggling. Can we talk?”','Tell someone you trust how you feel and ask them to stay with you.','You can ask a trusted adult to help you report what happened.','You decide when to share your story and who to tell.']:
+    ['Puedes contárselo a alguien de confianza. Lo que pasó no fue tu culpa.','Puedes empezar diciendo “Últimamente me cuesta mucho. ¿Podemos hablar?”','Cuéntale cómo te sientes a alguien de confianza y pídele que se quede contigo.','Puedes pedirle a una persona adulta de confianza que te ayude a reportar lo ocurrido.','Tú decides con quién compartir tu historia y cuándo hacerlo.'])[index],
+    notice
+  ];
+  let timer;
+  function stop(){
+    clearTimeout(timer);
+    guide.classList.remove('playing');
+    guide.setAttribute('aria-label',play);
+    one('#guide span').textContent='';
+  }
+  function show(n){
+    if(n===lines.length) return stop();
+    guide.classList.add('playing');
+    guide.setAttribute('aria-label',en?'Stop':'Detener');
+    one('#guide span').textContent=lines[n];
+    timer=setTimeout(()=>show(n+1),Math.max(5500,lines[n].length*58));
+  }
+  events.signal.addEventListener('abort',()=>clearTimeout(timer));
+  guide.onclick=()=>guide.classList.contains('playing')?stop():show(0);
+}
+}
+let controller = new AbortController();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+toggle.onclick = () => {
+  menu.showModal();
+  toggle.setAttribute('aria-expanded','true');
+};
+async function dismiss(){
+  if(!menu.open) return;
+  if(!reduced.matches) await menu.animate([{opacity:1},{opacity:0,transform:'translateY(-12px)'}],{duration:175,fill:'none'}).finished;
+  menu.close();
+  toggle.setAttribute('aria-expanded','false');
+}
+one('#close').onclick=dismiss;
+menu.oncancel=e=>{e.preventDefault();dismiss()};
+function route(){
+  controller.abort();
+  controller = new AbortController();
+  render();
+  const target = document.getElementById(location.hash.slice(1));
+  if(target && target!==document.body) target.scrollIntoView({behavior:'instant'});
+  else scrollTo({top:0,behavior:'instant'});
+}
+async function go(url){
+  if(menu.open) await dismiss();
+  const next = new URL(url,location.href);
+  if(next.pathname===location.pathname && next.search===location.search){
+    history.pushState(null,'',next);
+    document.getElementById(next.hash.slice(1)||'hero')?.scrollIntoView({behavior:reduced.matches?'instant':'smooth'});
+    return;
+  }
+  history.pushState(null,'',next);
+  if(document.startViewTransition && !reduced.matches) document.startViewTransition(route);
+  else route();
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a');
+  if(!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.origin!==location.origin) return;
+  e.preventDefault();
+  go(a.href);
+});
+window.onpopstate=()=>{if(menu.open)menu.close();route()};
+const legacy = ['#violencia','#salud','#autolesion','#acoso','#lgbt'].indexOf(location.hash);
+if(legacy>=0) history.replaceState(null,'','/'+slugs[legacy]+'/');
+if(location.pathname==='/'&&!location.hash) history.replaceState(null,'','/#hero');
+render();
