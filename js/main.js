@@ -338,37 +338,60 @@ if(pick){
 }
 let controller = new AbortController();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let menuSlide;
-toggle.onclick = () => {
+const closeButton=one('#close');
+const menuPanel=one('#menu nav');
+closeButton.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M3 16H29"/><path d="M3 16H29"/><path d="M3 16H29"/></svg>';
+function positionClose(){
+  if(!menu.open)return;
+  const rect=toggle.getBoundingClientRect();
+  closeButton.style.left=(rect.left+rect.width/2-22)+'px';
+  closeButton.style.top=(rect.top+rect.height/2-22)+'px';
+}
+window.addEventListener('resize',positionClose);
+let menuMotion=[];
+let closing;
+toggle.onclick=()=>{
   if(menu.open)return;
   menu.showModal();
-  menu.scrollTop=0;
+  menuPanel.scrollTop=0;
+  positionClose();
   toggle.setAttribute('aria-expanded','true');
-  if(!reduced.matches){
-    menuSlide=menu.animate(
-      [{transform:'translateY(-100%)'},{transform:'translateY(0)'}],
-      {duration:380,easing:'cubic-bezier(.45,0,.2,1)',fill:'both'}
-    );
-  }
+  if(reduced.matches)return;
+  const timing={duration:590,easing:'cubic-bezier(.37,0,.18,1)',fill:'both'};
+  const [upper,middle,lower]=closeButton.querySelectorAll('path');
+  const turn=sign=>[
+    {transform:'translateY('+(-10*sign)+'px) rotate(0deg)'},
+    {transform:'translateY(0) rotate(0deg)',offset:.42},
+    {transform:'translateY(0) rotate('+(45*sign)+'deg)',offset:.94},
+    {transform:'translateY(0) rotate('+(45*sign)+'deg)'}
+  ];
+  menuMotion=[
+    menuPanel.animate([{transform:'translateY(-100%)'},{transform:'translateY(0)'}],timing),
+    closeButton.animate([{color:'#1d1d1c'},{color:'#fff',offset:.12},{color:'#fff'}],timing),
+    upper.animate(turn(1),timing),
+    middle.animate([{transform:'scaleX(1)',opacity:1},{transform:'scaleX(0)',opacity:0,offset:.42},{opacity:0,transform:'scaleX(0)'}],timing),
+    lower.animate(turn(-1),timing)
+  ];
 };
-async function dismiss(){
+function dismiss(){
   if(!menu.open)return;
-  const slide=menuSlide;
-  if(slide && !reduced.matches){
-    // Reverse from the current position, including during opening.
-    if(slide.playbackRate>0)slide.reverse();
-    try{await slide.finished}catch{return}
-    if(menuSlide!==slide)return;
-  }
-  resetMenu();
+  if(closing)return closing;
+  if(reduced.matches||!menuMotion.length)return resetMenu();
+  const current=menuMotion;
+  for(const animation of current)animation.reverse();
+  closing=Promise.allSettled(current.map(animation=>animation.finished)).then(()=>{
+    if(menuMotion===current)resetMenu();
+  });
+  return closing;
 }
 function resetMenu(){
   menu.close();
-  menuSlide?.cancel();
-  menuSlide=undefined;
+  menuMotion.forEach(animation=>animation.cancel());
+  menuMotion=[];
+  closing=undefined;
   toggle.setAttribute('aria-expanded','false');
 }
-one('#close').onclick=dismiss;
+closeButton.onclick=dismiss;
 menu.oncancel=e=>{e.preventDefault();dismiss()};
 function route(keep=false){
   document.body.classList.toggle('switching',keep);

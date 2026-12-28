@@ -60,10 +60,15 @@ h1{letter-spacing:-.035em}
 .contact a[href^="tel"]{white-space:nowrap}
 .contact p{font-size:.95em;line-height:1.5}
 body:has(dialog[open]){overflow:hidden}
-#menu{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#221f20;color:#aaa}
+#menu{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:transparent;overflow:hidden;color:#aaa}
 #menu::backdrop{background:transparent}
-#close{position:absolute;z-index:2;touch-action:manipulation;top:1%;left:2%;color:white;font:700 40px/1 Arial;width:44px}
-nav{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;text-align:center;gap:clamp(18px,4.3dvh,48px);padding:65px 4%;font-size:clamp(16px,4.5vw,26px);line-height:1.2}
+#close{position:absolute;z-index:2;touch-action:manipulation;color:white;width:44px;height:44px}
+#menuBtn[aria-expanded=true] svg{visibility:hidden}
+#close path{transform-origin:16px 16px}
+#close path:first-child{transform:rotate(45deg)}
+#close path:nth-child(2){opacity:0}
+#close path:last-child{transform:rotate(-45deg)}
+nav{background:#221f20;height:100%;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;justify-content:safe center;min-height:100%;text-align:center;gap:clamp(18px,4.3dvh,48px);padding:65px 4%;font-size:clamp(16px,4.5vw,26px);line-height:1.2}
 nav a[aria-current],nav a:hover{color:white}
 .countries{width:min(66%,710px);margin:3% auto 18%;columns:2;column-gap:12%;font-size:clamp(13px,3.65vw,22px);line-height:1.18}
 .countries a{display:block;break-inside:avoid;text-decoration:none;font-weight:800;padding:.67em 0;overflow-wrap:anywhere}
