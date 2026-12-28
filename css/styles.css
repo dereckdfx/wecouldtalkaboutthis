@@ -36,8 +36,6 @@ header{position:sticky;top:0;z-index:5;background:var(--paper);padding-block:1%}
 #apoyo p{margin:.7em 0}
 #apoyo h3{font-size:1.35em;margin:2.15em 0 .5em}
 #apoyo p:last-child{font-size:.95em;line-height:1.5}
-.visit{display:inline-block;text-transform:uppercase;background:#cb2c23;color:white;text-decoration:none;font-weight:bold;padding:.75em 1.15em;margin-bottom:.65em}
-.visit:hover{background:#a31a15}
 footer{display:grid;text-align:center;gap:clamp(20px,5.6vw,40px);background:#221f20;color:#aaa7a8;padding:clamp(26px,7vw,80px) 5.5% clamp(44px,12vw,100px);font-size:clamp(12px,2.5vw,17px)}
 footer small{color:#999697;font-size:.88em}
 footer small:first-of-type{margin-top:1em}
@@ -59,9 +57,8 @@ h1{letter-spacing:-.035em}
 .hero p,#apoyo p{letter-spacing:-.018em}
 .cats{font-size:clamp(14px,3.74vw,30px);letter-spacing:-.03em}
 #apoyo h2,#apoyo h3{letter-spacing:-.035em}
-.visit{font-weight:800}
 .contact a[href^="tel"]{white-space:nowrap}
-#apoyo .council,.contact p{font-size:.95em;line-height:1.5}
+.contact p{font-size:.95em;line-height:1.5}
 body:has(dialog[open]){overflow:hidden}
 #menu{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#221f20;color:#aaa}
 #menu::backdrop{background:transparent}

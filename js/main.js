@@ -215,11 +215,9 @@ document.querySelectorAll('.cats a').forEach((a,i)=>{
 });
 translate(one('#apoyo h2'),'Find support');
 translate(one('#apoyo p'),'If you or someone you know needs support, help is available. Others are facing similar situations. Here are some resources to help you get started.');
-translate(one('.visit'),'Visit website');
-translate(one('.council'),'Consejo Ciudadano provides free psychological and legal support in Mexico around the clock. Visit its website for official contact options.');
 translate(one('.contact h3'),'Website contact');
 translate(one('.contact p'),'For feedback about wecouldtalkaboutthis, call <a href="tel:+527442443030">+52 744 244 3030</a> or message us on <a href="https://wa.me/527442443030" rel="noreferrer">WhatsApp</a>.');
-translate(one('.contact p:last-child'),'This contact is independent of Consejo Ciudadano and does not handle emergencies. In Mexico, call <a href="tel:911">911</a> in immediate danger.');
+translate(one('.contact p:last-child'),'This contact does not handle emergencies. In Mexico, call <a href="tel:911">911</a> in immediate danger.');
 document.querySelectorAll('summary').forEach((el,i)=>translate(el,['Privacy and terms of use','Legal notices','Cookie preferences'][i]));
 document.querySelectorAll('details p').forEach((el,i)=>translate(el,[
   'This information site has no registration or messaging forms. External services have their own privacy policies.',
