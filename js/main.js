@@ -228,13 +228,15 @@ translate(one('small'),'© 2026 Starlight. ALL RIGHTS RESERVED.');
 
 function localize(en) {
   document.documentElement.lang = en?'en':'es';
-  document.title = 'wecouldtalkaboutthis | '+(en?'Want to talk?':'¿Quieres hablar?');
   for (const [node,values] of translations) node.innerHTML = values[Number(en)];
   toggle.setAttribute('aria-label',en?'Menu':'Menú');
   prev.setAttribute('aria-label',en?'Previous':'Anterior');
   next.setAttribute('aria-label',en?'Next':'Siguiente');
 }
+const pageLabel=page==='countries'?'País e idioma':one('.cats').children[slugs.indexOf(page)]?.textContent || 'Inicio';
+document.title='Recursos de Starlight: '+pageLabel+' | Starlight';
 localize(en);
+privacyNotice(en);
 const topics = [...document.querySelectorAll('.topic')];
 const links = [...document.querySelectorAll('.cats a')];
 const index = slugs.indexOf(page);
@@ -294,13 +296,11 @@ if(!mexico){
 }
 topics.forEach(el=>el.remove());
 if(pick){
-  document.title = title+' | wecouldtalkaboutthis';
   main.innerHTML = '<div class="countries">'+Object.entries(countries).map(([id,name])=>
     '<a dir="auto" href="/'+id+'/'+(slugs.includes(parts[1])?parts[1]+'/':'') + '" '+(id===(code||'mx')?'aria-current="true"':'')+'>'+name+'</a>').join('')+'</div>';
 } else if(index>=0){
   const topic = topics[index];
   const heading = links[index].textContent;
-  document.title = heading+' | wecouldtalkaboutthis';
   const support = one('#apoyo');
   const poster = ['path.jpg','health.jpg','support.jpg','1529156069898-49953e39b3ac.jpg','1517486808906-6ca8b3f04846.jpg'][index];
   const play = en?'Play short guide':'Reproducir guía breve';
@@ -500,4 +500,58 @@ function violenceReading(en, support, topic, signal){
   };
   window.addEventListener('scroll',sync,{signal,passive:true});
   sync();
+}
+
+function privacyNotice(en){
+  const key='starlight.privacy.closed.v1';
+  const t=(es,english)=>en?english:es;
+  const title=t('Privacidad y preferencias','Privacy and preferences');
+  let bar=one('#privacy-bar');
+  if(!bar){
+    bar=document.createElement('aside');
+    bar.id='privacy-bar';
+    try{bar.hidden=localStorage.getItem(key)==='1'}catch{}
+    document.body.append(bar);
+  }
+  bar.setAttribute('aria-label',title);
+  bar.innerHTML=`<p>${t('Starlight usa la región aproximada de tu conexión para mostrarte recursos locales. Al cerrar este aviso, guardamos tu elección en este navegador. Puedes cambiarla en','Starlight uses the approximate region of your connection to show local resources. When you close this notice, we save your choice in this browser. You can change it in')} <button class="preferences">${t('Preferencias de cookies','Cookie preferences')}</button>.</p>
+    <button class="learn">${t('Más información','Learn more')}</button>
+    <button class="dismiss" aria-label="${t('Cerrar aviso','Close notice')}">×</button>`;
+  const panel=one('#privacy-panel')||document.createElement('dialog');
+  panel.id='privacy-panel';
+  panel.setAttribute('aria-labelledby','privacy-title');
+  if(!panel.isConnected)document.body.append(panel);
+  panel.innerHTML=`<h2 id="privacy-title">${title}</h2>
+    <p>${t('El sitio consulta el país aproximado de tu conexión o la configuración regional de tu navegador. No solicita tu ubicación exacta. Puedes elegir otra región con el globo.','The site uses your approximate connection country or browser region. It does not request your precise location. Use the globe to choose another region.')}</p>
+    <p>${t('No usamos cookies de publicidad ni de análisis. Guardamos solo la preferencia de este aviso en el almacenamiento local del navegador. Los sitios externos tienen sus propias políticas.','We use no advertising or analytics cookies. We store only your choice for this notice in browser local storage. External sites have their own policies.')}</p>
+    <label><input type="checkbox"> ${t('Ocultar el aviso en este navegador','Hide this notice in this browser')}</label>
+    <div><button class="cancel">${t('Cancelar','Cancel')}</button><button class="save">${t('Guardar','Save')}</button></div>`;
+  function open(){
+    panel.querySelector('input').checked=bar.hidden;
+    panel.showModal();
+  }
+  function save(hidden){
+    bar.hidden=hidden;
+    try{
+      if(hidden)localStorage.setItem(key,'1');
+      else localStorage.removeItem(key);
+    }catch{/* Still honor the choice for this visit. */}
+    reserveSpace();
+  }
+  function reserveSpace(){
+    document.documentElement.style.setProperty('--privacy-height',bar.offsetHeight+'px');
+  }
+  if(!bar.observer){
+    bar.observer=new ResizeObserver(reserveSpace);
+    bar.observer.observe(bar);
+  }
+  reserveSpace();
+  bar.querySelector('.dismiss').onclick=()=>save(true);
+  bar.querySelector('.learn').onclick=bar.querySelector('.preferences').onclick=open;
+  panel.querySelector('.cancel').onclick=()=>panel.close();
+  panel.querySelector('.save').onclick=()=>{
+    panel.close();
+    save(panel.querySelector('input').checked);
+  };
+  one('footer details:last-of-type summary').onclick=e=>{e.preventDefault();open()};
 }
