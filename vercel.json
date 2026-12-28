@@ -1,0 +1,5 @@
+{
+  "buildCommand": "node posters.mjs",
+  "outputDirectory": ".",
+  "trailingSlash": true
+}

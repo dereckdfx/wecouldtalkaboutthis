@@ -38,11 +38,13 @@ function render() {
   const [prev,next] = document.querySelectorAll('.controls button');
   const events = {signal:controller.signal};
 function arrows() {
+  prev.parentElement.hidden = cards.scrollWidth <= cards.clientWidth + 2;
   prev.disabled = cards.scrollLeft < 2;
   next.disabled = cards.scrollLeft + cards.clientWidth >= cards.scrollWidth - 2;
 }
 function move(direction) {
   const [first,second] = cards.children;
+  if(!second)return;
   cards.scrollBy({left:direction * (second.offsetLeft-first.offsetLeft),
     behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 }
@@ -73,7 +75,6 @@ document.querySelectorAll('.cats a').forEach((a,i)=>{
   const list = section.querySelector('ul');
   translate(list,list.innerHTML.replaceAll('Emergencias','Emergencies').replace('orientación y violencia de género','counseling and gender-based violence').replace('gratis y confidencial','free and confidential').replace('gratis','free').replace(' o 55',' or 55').replace('discriminación','discrimination').replace('Correo','Email').replace('Apoyo emocional','Emotional support'));
 });
-document.querySelectorAll('.cards strong').forEach((el,i)=>translate(el,['Talking helps','You’re not alone','Ask for support'][i]));
 translate(one('#apoyo h2'),'Find support');
 translate(one('#apoyo p'),'If you or someone you know needs support, help is available. Others are facing similar situations. Here are some resources to help you get started.');
 translate(one('.visit'),'Visit website');
@@ -123,10 +124,23 @@ language.onclick = () => go(pick ? base+(parts[1]?parts[1]+'/':'') : base+'count
 one('#close').setAttribute('aria-label',en?'Close':'Cerrar');
 document.querySelectorAll('.logo').forEach(el=>el.href=home);
 links.forEach((a,i)=>{
-  const card = cards.querySelector('a[href="'+a.hash+'"]');
   a.href = base+slugs[i]+'/';
-  if(card) card.href = a.href;
+
 });
+if(!page){
+  const catalog = window.posters || {};
+  const paths = catalog[code] || catalog[en?'us':'mx'] || [];
+  for(const [i,path] of paths.entries()){
+    const img = new Image();
+    img.alt = (en?'Poster ':'Portada ')+(i+1);
+    if(path.includes('36FD2035')) img.alt='El cuerpo';
+    if(path.includes('0CD73E8E')) img.alt='The Body';
+    img.onerror = () => {img.remove();arrows()};
+    img.src = path;
+    cards.append(img);
+  }
+  arrows();
+}
 one('#menu nav').innerHTML = '<a class="logo" href="'+home+'">wecouldtalkaboutthis</a>'+
   '<a href="'+home+'">'+(en?'Home':'Inicio')+'</a>'+one('.cats').innerHTML+
   '<a href="#apoyo">'+one('#apoyo h2').textContent+'</a>';
