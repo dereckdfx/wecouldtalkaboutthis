@@ -60,3 +60,20 @@ summary::-webkit-details-marker{display:none}
 summary:hover,details[open]{color:white}
 details p{max-width:580px;margin:1rem auto}
 @media(min-width:760px){.controls{display:none}}
+
+@font-face{
+  font-family:"DM Sans";
+  src:url("../assets/fonts/dm-sans.woff2") format("woff2");
+  font-weight:100 1000;
+  font-display:swap;
+}
+body{font-family:"DM Sans",Arial,sans-serif}
+h1,h2,h3,.cats a,nav a,.cards strong{font-weight:850}
+h1{letter-spacing:-.035em}
+.hero p,#apoyo p{letter-spacing:-.018em}
+.cats{font-size:clamp(14px,3.74vw,30px);letter-spacing:-.03em}
+#apoyo h2,#apoyo h3{letter-spacing:-.035em}
+.visit{font-weight:800}
+.contact a[href^="tel"]{white-space:nowrap}
+#apoyo .council,.contact p{font-size:.95em;line-height:1.5}
+.logo{font-weight:1000;letter-spacing:-.04em}
