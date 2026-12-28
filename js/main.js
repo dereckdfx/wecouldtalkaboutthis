@@ -24,12 +24,98 @@ const intro = [
   ['Si alguien te intimida, te humilla o te acosa en línea o en persona, mereces que te escuchen y te ayuden.', 'If someone intimidates, humiliates or harasses you online or in person, you deserve support.'],
   ['Tu identidad merece respeto. Si tienes dudas o te preocupa el rechazo, puedes hablar a tu ritmo y elegir en quién confiar.', 'Your identity deserves respect. If you have questions or fear rejection, you can choose who to trust and when to talk.']
 ];
+// Keep decoded images alive across language and country changes.
+const images = new Map();
+function imageFor(src){
+  if(!images.has(src)){
+    const img=new Image();
+    img.alt='';
+    img.draggable=false;
+    img.src=src;
+    images.set(src,img);
+  }
+  return images.get(src);
+}
+const galleries=new Map();
+function mountGallery(slot, paths, prev, next, signal, en){
+  const key=JSON.stringify(paths);
+  if(!galleries.has(key)){
+    const strip=document.createElement('div');
+    strip.className='cards';
+    const nodes=paths.map(imageFor);
+    strip.append(...nodes);
+    galleries.set(key,{strip,nodes,position:0});
+  }
+  const gallery=galleries.get(key);
+  const {strip,nodes}=gallery;
+  slot.replaceWith(strip);
+  strip.setAttribute('aria-label', en?'Posters':'Portadas');
+  nodes.forEach((img,i)=>{
+    img.alt=img.src.includes('36FD2035')?'El cuerpo':img.src.includes('0CD73E8E')?'The Body':(en?'Poster ':'Portada ')+(i+1);
+  });
+  prev.parentElement.hidden=!nodes.length;
+  if(!nodes.length)return;
+
+  // A buffer on each side makes swipes and arrow navigation circular.
+  const buffer=Math.max(4,nodes.length);
+  if(strip.children.length===nodes.length){
+    const copy=i=>{
+      const original=nodes[(i%nodes.length+nodes.length)%nodes.length];
+      const img=original.cloneNode();
+      img.alt='';
+      img.setAttribute('aria-hidden','true');
+      return img;
+    };
+    for(let i=1;i<=buffer;i++){
+      strip.prepend(copy(-i));
+      strip.append(copy(i-1));
+    }
+  }
+  let step;
+  let timer;
+  const count=nodes.length;
+  function align(){
+    step=strip.children[1].getBoundingClientRect().left-strip.children[0].getBoundingClientRect().left;
+    strip.scrollLeft=(buffer+gallery.position)*step;
+  }
+  function settle(){
+    if(signal.aborted||!step)return;
+    const current=Math.round(strip.scrollLeft/step)-buffer;
+    gallery.position=((current%count)+count)%count;
+    if(current!==gallery.position)align();
+  }
+  function move(delta){
+    settle();
+    gallery.position=(gallery.position+delta+count)%count;
+    strip.scrollTo({left:(Math.round(strip.scrollLeft/step)+delta)*step,behavior:reduced.matches?'instant':'smooth'});
+  }
+  prev.onclick=()=>move(-1);
+  next.onclick=()=>move(1);
+  strip.tabIndex=0;
+  strip.onkeydown=e=>{
+    if(['ArrowLeft','ArrowRight'].includes(e.key)){
+      e.preventDefault();
+      move(e.key==='ArrowLeft'?-1:1);
+    }
+  };
+  strip.addEventListener('scroll',()=>{
+    clearTimeout(timer);
+    timer=setTimeout(settle,120);
+  },{signal});
+  signal.addEventListener('abort',()=>clearTimeout(timer));
+  window.addEventListener('resize',align,{signal});
+  align();
+}
+
 function render() {
   const parts = location.pathname.split('/').filter(Boolean);
   const code = Object.hasOwn(countries,parts[0]) ? parts.shift() : '';
   const base = code ? '/'+code+'/' : '/';
   const page = parts[0] || '';
-  const en = !['','ar','cl','co','es','mx','pe','us-es'].includes(code);
+  const params = new URLSearchParams(location.search);
+  const englishDefault = !['','ar','cl','co','es','mx','pe','us-es'].includes(code);
+  const en = ['es','en'].includes(params.get('lang')) ? params.get('lang')==='en' : englishDefault;
+  const suffix=en===englishDefault?'':'?lang='+(en?'en':'es');
   const mexico = !code || code==='mx';
   const main = one('main');
   main.innerHTML = original;
@@ -37,24 +123,7 @@ function render() {
   const cards = one('.cards');
   const [prev,next] = document.querySelectorAll('.controls button');
   const events = {signal:controller.signal};
-function arrows() {
-  prev.parentElement.hidden = cards.scrollWidth <= cards.clientWidth + 2;
-  prev.disabled = cards.scrollLeft < 2;
-  next.disabled = cards.scrollLeft + cards.clientWidth >= cards.scrollWidth - 2;
-}
-function move(direction) {
-  const [first,second] = cards.children;
-  if(!second)return;
-  cards.scrollBy({left:direction * (second.offsetLeft-first.offsetLeft),
-    behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-}
-prev.onclick = () => move(-1);
-next.onclick = () => move(1);
-cards.addEventListener('scroll',arrows,events);
-window.addEventListener('resize',arrows,events);
-arrows();
-
-const labels = ['Sexual violence and relationship abuse','Mental health and well-being','Self-harm and suicide','Bullying and harassment','LGBT'];
+const labels = ['Sexual Violence & Relationship Abuse','Mental Health & Well-Being','Self-Harm & Suicide','Bullying & Harassment','LGBT'];
 const descriptions = [
   'If you are in immediate danger, call 911. It is not your fault. Find a safe place and someone you trust.',
   'If you are facing anxiety, depression, grief or emotional distress, asking for support is a way to care for yourself.',
@@ -103,7 +172,28 @@ localize(en);
 const topics = [...document.querySelectorAll('.topic')];
 const links = [...document.querySelectorAll('.cats a')];
 const index = slugs.indexOf(page);
-const home = base+'#hero';
+const home = base+suffix+'#hero';
+one('#languages')?.remove();
+const switcher=document.createElement('div');
+switcher.id='languages';
+for(const [lang,label] of [['es','Español'],['en','English']]){
+  const button=document.createElement('button');
+  button.lang=lang;
+  button.textContent=label;
+  button.setAttribute('aria-pressed',String((lang==='en')===en));
+  button.onclick=()=>{
+    if((lang==='en')===en)return;
+    const url=new URL(location.href);
+    if((lang==='en')===englishDefault)url.searchParams.delete('lang');
+    else url.searchParams.set('lang',lang);
+    go(url.href,true);
+  };
+  switcher.append(button);
+}
+language.before(switcher);
+document.querySelector('meta[name=description]').content=one('.hero p').textContent;
+one('h1').translate=false;
+
 const title = en?'Country and language':'País e idioma';
 const pick = page==='countries';
 if(pick){
@@ -120,26 +210,22 @@ if(slugs.includes(page)){
 }
 language.title = title;
 language.setAttribute('aria-label',title);
-language.onclick = () => go(pick ? base+(parts[1]?parts[1]+'/':'') : base+'countries/'+(page?'?topic='+page:''));
+language.onclick = () => {
+  const url=new URL(pick ? base+(parts[1]?parts[1]+'/':'') : base+'countries/',location.href);
+  if(!pick && page)url.searchParams.set('topic',page);
+  if(suffix)url.searchParams.set('lang',en?'en':'es');
+  go(url.href);
+};
 one('#close').setAttribute('aria-label',en?'Close':'Cerrar');
 document.querySelectorAll('.logo').forEach(el=>el.href=home);
 links.forEach((a,i)=>{
-  a.href = base+slugs[i]+'/';
+  a.href = base+slugs[i]+'/'+suffix;
 
 });
 if(!page){
   const catalog = window.posters || {};
-  const paths = catalog[code] || catalog[en?'us':'mx'] || [];
-  for(const [i,path] of paths.entries()){
-    const img = new Image();
-    img.alt = (en?'Poster ':'Portada ')+(i+1);
-    if(path.includes('36FD2035')) img.alt='El cuerpo';
-    if(path.includes('0CD73E8E')) img.alt='The Body';
-    img.onerror = () => {img.remove();arrows()};
-    img.src = path;
-    cards.append(img);
-  }
-  arrows();
+  const paths = catalog[code] || catalog[englishDefault?'us':'mx'] || [];
+  mountGallery(cards,paths,prev,next,events.signal,en);
 }
 one('#menu nav').innerHTML = '<a class="logo" href="'+home+'">wecouldtalkaboutthis</a>'+
   '<a href="'+home+'">'+(en?'Home':'Inicio')+'</a>'+one('.cats').innerHTML+
@@ -167,10 +253,11 @@ if(pick){
   const play = en?'Play short guide':'Reproducir guía breve';
   main.innerHTML = '<section class="hero detail"><h1>'+heading+'</h1><p>'+intro[index][+en]+'</p></section>'+
     '<a class="down" href="#guide" aria-label="'+play+'"></a>'+
-    '<button id="guide" aria-label="'+play+'" class="'+(index<3?'clip':'')+'"><img alt="" src="/assets/images/'+poster+'"><i></i><span aria-live="polite"></span></button>';
+    '<button id="guide" aria-label="'+play+'" class="'+(index<3?'clip':'')+'"><i></i><span aria-live="polite"></span></button>';
   if(mexico) main.append(topic);
   main.append(support);
   const guide = one('#guide');
+  guide.prepend(imageFor('/assets/images/'+poster));
   const lines = [
     intro[index][+en],
     (en?['You can tell someone you trust. What happened was not your fault.','Try saying “I have been struggling. Can we talk?”','Tell someone you trust how you feel and ask them to stay with you.','You can ask a trusted adult to help you report what happened.','You decide when to share your story and who to tell.']:
@@ -209,15 +296,17 @@ async function dismiss(){
 }
 one('#close').onclick=dismiss;
 menu.oncancel=e=>{e.preventDefault();dismiss()};
-function route(){
+function route(keep=false){
+  document.body.classList.toggle('switching',keep);
   controller.abort();
   controller = new AbortController();
   render();
+  if(keep)return;
   const target = document.getElementById(location.hash.slice(1));
   if(target && target!==document.body) target.scrollIntoView({behavior:'instant'});
   else scrollTo({top:0,behavior:'instant'});
 }
-async function go(url){
+async function go(url,keep=false){
   if(menu.open) await dismiss();
   const next = new URL(url,location.href);
   if(next.pathname===location.pathname && next.search===location.search){
@@ -226,6 +315,12 @@ async function go(url){
     return;
   }
   history.pushState(null,'',next);
+  if(keep){
+    const y=scrollY;
+    route(true);
+    scrollTo(0,y);
+    return;
+  }
   if(document.startViewTransition && !reduced.matches) document.startViewTransition(route);
   else route();
 }
