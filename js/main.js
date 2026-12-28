@@ -280,11 +280,9 @@ if(!page){
   mountGallery(cards,paths,prev,next,events.signal,en);
 }
 one('#menu nav').innerHTML = one('header>.logo').outerHTML+
-  '<a href="'+home+'">'+(en?'Home':'Inicio')+'</a>'+one('.cats').innerHTML+
-  '<a href="#apoyo">'+one('#apoyo h2').textContent+'</a>';
+  '<a href="'+home+'">'+(en?'Home':'Inicio')+'</a>'+one('.cats').innerHTML;
 const items = one('#menu nav').children;
 if(!pick) items[index+2].setAttribute('aria-current','page');
-else items[items.length-1].remove();
 const notice = en?'This website offers information and does not replace professional care. In an emergency, contact local emergency services or visit the nearest emergency department.':'Esta página ofrece información y no sustituye la atención profesional. En una emergencia, comunícate con los servicios de emergencia locales o acude al hospital más cercano.';
 const disclaimer = en
   ? 'The organizations and resources listed here are only some of the options available. Starlight does not endorse any particular organization or health professional. '
