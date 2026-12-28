@@ -226,8 +226,7 @@ document.querySelectorAll('details p').forEach((el,i)=>translate(el,[
   'Independent project. The listed organizations provide the services. This site cannot replace professional care or respond to emergencies. In Mexico, call <a href="tel:911">911</a> in an emergency.',
   'This page sets no cookies and uses no trackers. There are no optional cookies to configure.'
 ][i]));
-translate(one('small'),'© 2026 wecouldtalkaboutthis. All rights reserved.');
-translate(one('small:last-child'),'Photography · Unsplash');
+translate(one('small'),'© 2026 Starlight. ALL RIGHTS RESERVED.');
 
 function localize(en) {
   document.documentElement.lang = en?'en':'es';
@@ -286,7 +285,10 @@ const items = one('#menu nav').children;
 if(!pick) items[index+2].setAttribute('aria-current','page');
 else items[items.length-1].remove();
 const notice = en?'This website offers information and does not replace professional care. In an emergency, contact local emergency services or visit the nearest emergency department.':'Esta página ofrece información y no sustituye la atención profesional. En una emergencia, comunícate con los servicios de emergencia locales o acude al hospital más cercano.';
-one('footer').insertAdjacentHTML('beforeend','<small class="notice">'+notice+'</small>');
+const disclaimer = en
+  ? 'The organizations and resources listed here are only some of the options available. Starlight does not endorse any particular organization or health professional. '
+  : 'Esta lista incluye solo algunas de las organizaciones y recursos disponibles. Starlight no recomienda a ninguna organización ni profesional de la salud en particular. ';
+one('footer').insertAdjacentHTML('beforeend','<small class="notice">'+disclaimer+notice+'</small>');
 if(!mexico){
   one('details:nth-of-type(2) p').textContent = notice;
   one('#apoyo').innerHTML = '<h2>'+one('#apoyo h2').textContent+'</h2><h3>'+countries[code]+'</h3><p>'+notice+'</p><p>'+(en?'Talk to a trusted person or a local health professional.':'Habla con alguien de confianza o con un profesional de salud de tu localidad.')+'</p>';
@@ -294,12 +296,7 @@ if(!mexico){
 topics.forEach(el=>el.remove());
 if(pick){
   document.title = title+' | wecouldtalkaboutthis';
-  const target=base+(parts[1]?parts[1]+'/':'');
-  const choices=['es','en'].map(lang=>{
-    const href=target+((lang==='en')===englishDefault?'':'?lang='+lang);
-    return '<a lang="'+lang+'" href="'+href+'" '+((lang==='en')===en?'aria-current="true"':'')+'>'+(lang==='es'?'Español':'English')+'</a>';
-  }).join('');
-  main.innerHTML = '<div class="language-options">'+choices+'</div><div class="countries">'+Object.entries(countries).map(([id,name])=>
+  main.innerHTML = '<div class="countries">'+Object.entries(countries).map(([id,name])=>
     '<a dir="auto" href="/'+id+'/'+(slugs.includes(parts[1])?parts[1]+'/':'') + '" '+(id===(code||'mx')?'aria-current="true"':'')+'>'+name+'</a>').join('')+'</div>';
 } else if(index>=0){
   const topic = topics[index];
